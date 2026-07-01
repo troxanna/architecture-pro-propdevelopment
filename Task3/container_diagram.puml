@@ -1,0 +1,154 @@
+
+@startuml PropDevelopment_Containers_Current 
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml 
+LAYOUT_TOP_DOWN()
+
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 80
+
+title PropDevelopment — текущая диаграмма контейнеров
+
+Person(customer, "Клиент", "")
+Person(owner, "Собственник", "")
+Person(manager, "Менеджер", "Работает с клиентами и объектами недвижимости, администрирует онлайн-сделки")
+Person(accountant, "Бухгалтер", "Ведёт бухгалтерский учёт")
+Person(bi_analyst, "Аналитик BI", "")
+Person(business_analyst, "Бизнес-аналитик", "")
+
+System_Ext(hcs_provider, "Поставщик ресурсов ЖКХ", "")
+System_Ext(payment_system, "Платёжная система", "Провайдер онлайн-платежей")
+System_Ext(registration_authorities, "Государственные регистрационные органы", "Отвечают за регистрационные действия с объектами недвижимости")
+System_Ext(smart_home_partner, "Платформа партнёра «Умный дом»", "Внешняя платформа управления интеллектуальным домофоном, шлагбаумом, распознаванием лиц и автомобильных номеров")
+
+System_Boundary(firewalls, "") {
+
+Container(firewall_client, "Firewall", "", "")
+Container(firewall_owner, "Firewall", "", "")
+
+}
+
+System_Boundary(propdev, "PropDevelopment") {
+
+    Boundary(client_services, "Группа сервисов для клиентов") {
+        Container(sales_showcase, "Витрина продаж", "JavaScript, React", "Витрина для подбора и бронирования объектов недвижимости")
+
+        Container(client_mart_estate_app, "client-mart-estate-app", "Container: Kotlin, SpringBoot", "Приложение для управления информацией об объектах недвижимости")
+        ContainerDb(client_mart_estate_db, "client-mart-estate-db", "PostgreSQL", "База данных объектов недвижимости")
+
+        Container(client_mart_app, "client-mart-app", "Container: Kotlin, SpringBoot", "Приложение для: - предоставления информации об объектах недвижимости, - проведения онлайн-сделок")
+        ContainerDb(client_mart_db, "client-mart-db", "PostgreSQL", "База данных для хранения информации об объектах недвижимости и сделкам по ним")
+
+        Container(client_tour_app, "client-tour-app", "Container: Kotlin, SpringBoot", "Приложение для проведения 3D-тура по объекту недвижимости (онлайн-тур)")
+        ContainerDb(client_tour_db, "client-tour-db", "PostgreSQL", "База данных проведения онлайн-тура")
+
+        Container(client_crm_app, "client-crm-app", "e.g. SpringBoot, ElasticSearch, Container: Dynamics CRM", "Система управления клиентскими данными")
+        ContainerDb(crm_db, "crm-db", "MSSQL", "База данных системы CRM")
+    }
+
+    Boundary(tenant_services, "Группа сервисов ЖКУ") {
+        Container(tenant_showcase, "Витрина сервисов для собственников", "Mobile app(iOS, Android)", "Мобильные приложения для собственников")
+
+        Container(tenant_core_app, "tenant-core-app", "Container: Kotlin, SpringBoot", "Приложение для предоставления услуг собственникам")
+        ContainerDb(tenant_core_db, "tenant-core-db", "PostgreSQL", "База данных услуг ЖКХ по собственникам")
+
+        Container(tenant_crm, "CRM", "Container: Kotlin, Spring Boot", "Система управления данными собственников")
+        ContainerDb(crm_tenant_db, "crm-tenant-db", "PostgreSQL", "База данных CRM по собственникам")
+
+        Container(smart_home_access_service, "smart-home-access-service", "Container: Kotlin, SpringBoot", "Сервис управления доступами, согласиями и правами для домофона и шлагбаума")
+ContainerDb(smart_home_access_db, "smart-home-access-db", "PostgreSQL", "Защищённое хранилище доступов, согласий и связей собственник-квартира-дом-ЖК-устройство")
+
+Container(smart_home_integration_gateway, "smart-home-integration-gateway", "Integration service", "Интеграционный шлюз для работы с API партнёра «Умный дом»")
+ContainerDb(security_audit_log, "security-audit-log", "Append-only log storage", "Журнал событий доступа и административных действий")
+    }
+
+    Boundary(data_services, "Дата") {
+        Container(dwh, "Хранилище данных", "Greenplum", "Единое хранилище данных для всех систем компании")
+        ContainerDb(dwh_storage, "DWH Хранилище", "S3", "Физическое хранилище данных DWH")
+    }
+
+    Boundary(finance_services, "Финансы") {
+        Container(accountant_service, "accountant-service-1", "", "")
+        ContainerDb(accountant_db, "accountant-db", "", "")
+    }
+
+    Container(auth_service, "auth-service-1", "Keycloak", "Сервис аутентификации покупателей")
+    ContainerDb(auth_db, "auth-db-1", "PostgreSQL", "База данных сервиса аутентификации покупателей")
+
+    Container(ad_fin, "Active Directory", "MS Active directory", "Служба каталогов, которая обслуживает финансовые сервисы")
+    Container(ad_apps, "Active Directory", "MS Active directory", "Служба каталогов, которая обслуживает прикладные бизнес-системы и системы обработки данных")
+}
+
+Rel(customer, firewall_client, "", "")
+Rel(owner, firewall_owner, "", "")
+
+Rel(firewall_client, sales_showcase, "", "")
+Rel(firewall_owner, tenant_showcase, "", "")
+
+Rel(sales_showcase, auth_service, "Регистрация\nАутентификация", "REST")
+Rel(auth_service, auth_db, "", "")
+
+Rel(tenant_showcase, auth_service, "", "")
+Rel(tenant_showcase, tenant_core_app, "", "REST, WS")
+Rel(tenant_showcase, tenant_crm, "", "REST")
+
+Rel(sales_showcase, client_crm_app, "Регистрация клиента\nКарточка клиента\nПрофиль клиента", "REST")
+Rel(client_crm_app, crm_db, "", "JDBC")
+
+Rel(sales_showcase, client_mart_app, "", "REST")
+Rel(client_mart_app, client_mart_db, "", "JDBC")
+
+Rel(sales_showcase, client_mart_estate_app, "Получить данные по объектам\nнедвижимости", "REST")
+Rel(client_mart_estate_app, client_mart_estate_db, "", "JDBC")
+
+Rel(sales_showcase, client_tour_app, "", "")
+Rel(client_tour_app, client_tour_db, "", "JDBC")
+
+Rel(client_crm_app, client_tour_app, "", "")
+Rel(client_mart_app, registration_authorities, "СМЭВ", "SOAP")
+
+Rel(tenant_core_app, tenant_core_db, "", "JDBC")
+Rel(tenant_crm, crm_tenant_db, "", "JDBC")
+
+Rel(tenant_core_app, tenant_crm, "Получение клиентских данных", "REST")
+Rel(tenant_core_app, hcs_provider, "", "")
+Rel(tenant_core_app, payment_system, "", "")
+
+Rel(client_mart_estate_db, dwh, "Передача сырых данных", "CDC")
+Rel(crm_db, dwh, "Передача сырых данных", "CDC")
+Rel(client_mart_db, dwh, "Передача сырых данных", "CDC")
+Rel(tenant_core_db, dwh, "Передача сырых данных", "CDC")
+Rel(crm_tenant_db, dwh, "Передача сырых данных", "CDC")
+
+Rel(dwh, dwh_storage, "", "")
+
+Rel(client_crm_app, ad_apps, "Аутентификация\nменеджеров", "")
+Rel(tenant_crm, ad_apps, "Аутентификация\nменеджеров", "")
+
+
+Rel(manager, propdev, "", "")
+Rel(business_analyst, propdev, "", "")
+Rel(accountant, accountant_service, "", "")
+Rel(bi_analyst, dwh, "", "")
+
+
+Rel(accountant_service, accountant_db, "", "")
+Rel(accountant_service, ad_fin, "", "")
+
+Rel(smart_home_partner, smart_home_integration_gateway, "События устройств и статусы команд", "Webhook + mTLS")
+Rel(smart_home_access_service, dwh, "Передача только обезличенных или агрегированных событий «Умного дома»", "CDC")
+
+Rel(tenant_showcase, smart_home_access_service, "Управление домофоном, шлагбаумом, доступами и согласиями", "REST")
+Rel(smart_home_access_service, auth_service, "Проверка пользователя, ролей и прав", "")
+Rel(smart_home_access_service, tenant_core_app, "Проверка связи собственник-квартира-дом-ЖК", "REST")
+Rel(smart_home_access_service, tenant_crm, "Проверка профиля собственника", "REST")
+Rel(smart_home_access_service, smart_home_access_db, "", "JDBC")
+
+Rel(smart_home_access_service, smart_home_integration_gateway, "Команды и разрешения для партнёра", "REST")
+Rel(smart_home_integration_gateway, smart_home_partner, "Создание, изменение и отзыв доступов; команды открытия", "mTLS + OAuth2")
+Rel(smart_home_partner, smart_home_integration_gateway, "", "")
+
+Rel(smart_home_access_service, security_audit_log, "События доступа и административных действий", "append-only log")
+
+@enduml
+

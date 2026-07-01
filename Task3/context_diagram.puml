@@ -1,0 +1,32 @@
+@startuml PropDevelopment_SmartHome_Context
+
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title C4 Context: сервисы «Умный дом»
+
+Person(owner, "Собственник / жилец", "Пользуется мобильным приложением")
+
+System_Boundary(prop, "PropDevelopment") {
+    System(mobile_app, "Мобильное приложение собственника", "Канал доступа к ЖКУ и «Умному дому»")
+    System(tenant_services, "Группа сервисов ЖКУ", "Сервисы собственников и ЖКУ")
+    System(auth, "Система аутентификации", "Проверка пользователя и прав")
+    System(data_platform, "DWH / BI", "Агрегированная отчётность")
+}
+
+System_Ext(partner_platform, "Платформа партнёра «Умный дом»", "Управляет домофоном, шлагбаумом и распознаванием")
+System_Ext(uk_systems, "Системы управляющих компаний", "Данные УК и ЖКУ")
+
+Rel(owner, mobile_app, "Использует", "HTTPS")
+
+Rel(mobile_app, auth, "Аутентификация", "OIDC / OAuth 2.0")
+Rel(mobile_app, tenant_services, "Функции ЖКУ и «Умного дома»", "REST")
+
+Rel(tenant_services, auth, "Проверка прав", "mTLS / JWT")
+Rel(tenant_services, partner_platform, "Команды и права доступа", "mTLS + OAuth 2.0")
+Rel(partner_platform, tenant_services, "События и статусы", "Webhook / mTLS")
+
+
+Rel(tenant_services, data_platform, "Обезличенные события", "ETL")
+Rel(tenant_services, uk_systems, "Данные УК", "API")
+
+@enduml
